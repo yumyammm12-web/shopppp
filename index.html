@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Stellar Shop</title>
+<script>
+// Telegram WebApp - load safely
+try { var s = document.createElement('script'); s.src = 'https://telegram.org/js/telegram-web-app.js'; document.head.appendChild(s); } catch(e){}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff;--bg2:#f8f6f4;--border:#eeebe7;--border2:#ddd8d0;
+  --text:#111;--text2:#666;--text3:#aaa;
+  --red:#c8372d;--red-lt:#fde8e7;
+  --sage:#e2ede2;--sand:#f0ece4;--lav:#e8e4f0;--sky:#e0ecf4;--pink:#f5e8e8;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{background:#fff;color:#111;font-family:Georgia,serif;min-height:100vh;overflow-x:hidden;}
+
+/* use system serif as fallback, will upgrade to Playfair if loaded */
+.serif{font-family:'Playfair Display',Georgia,serif;}
+.sans{font-family:'DM Sans',system-ui,sans-serif;}
+
+/* SPLASH */
+#splash{
+  position:fixed;inset:0;z-index:9999;background:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .6s ease,visibility .6s ease;
+}
+#splash.hide{opacity:0;visibility:hidden;pointer-events:none;}
+.sp-logo{font-family:'Playfair Display',Georgia,serif;font-size:48px;font-weight:700;letter-spacing:2px;color:#111;}
+.sp-logo em{font-style:italic;color:#c8372d;}
+.sp-sub{font-size:10px;letter-spacing:5px;color:#aaa;margin-top:8px;text-transform:uppercase;font-family:system-ui,sans-serif;}
+.sp-bar{width:48px;height:2px;background:#eee;margin-top:30px;border-radius:2px;overflow:hidden;}
+.sp-fill{height:100%;width:0;background:#c8372d;border-radius:2px;transition:width 1.8s ease;}
+
+/* HEADER */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(16px);
+  padding:13px 18px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid #eeebe7;
+}
+.h-menu{width:36px;height:36px;background:#f8f6f4;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:none;}
+.h-menu span{display:block;width:14px;height:1.5px;background:#111;border-radius:2px;}
+.h-logo{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:700;letter-spacing:1px;color:#111;}
+.h-logo em{font-style:italic;color:#c8372d;}
+.h-cart{width:36px;height:36px;background:#f8f6f4;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:16px;border:none;}
+.h-badge{position:absolute;top:-2px;right:-2px;width:16px;height:16px;background:#c8372d;border-radius:50%;font-size:9px;color:#fff;display:none;align-items:center;justify-content:center;font-weight:700;font-family:system-ui,sans-serif;}
+.h-badge.on{display:flex;}
+
+/* HERO */
+.hero-text{padding:22px 18px 4px;}
+.hero-text h1{font-family:'Playfair Display',Georgia,serif;font-size:34px;font-weight:700;line-height:1.1;color:#111;}
+.hero-text h1 em{font-style:italic;color:#888;}
+
+/* CATEGORIES */
+.cats{display:flex;gap:16px;padding:16px 18px 0;overflow-x:auto;scrollbar-width:none;}
+.cats::-webkit-scrollbar{display:none;}
+.cat{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;}
+.cat-circle{
+  width:60px;height:60px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+  border:2.5px solid transparent;transition:all .2s;
+}
+.cat-circle.c0{background:#e2ede2;}
+.cat-circle.c1{background:#f0ece4;}
+.cat-circle.c2{background:#e8e4f0;}
+.cat-circle.c3{background:#e0ecf4;}
+.cat-circle.c4{background:#f5e8e8;}
+.cat.active .cat-circle{border-color:#c8372d;box-shadow:0 0 0 3px rgba(200,55,45,.12);}
+.cat-label{font-size:10px;color:#666;font-family:system-ui,sans-serif;}
+
+/* TICKER */
+.ticker-wrap{overflow:hidden;padding:14px 0 0;border-top:none;}
+.ticker-inner{display:flex;animation:tickmove 20s linear infinite;}
+.ticker-item{font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:700;color:#e0dbd5;padding:0 20px;letter-spacing:2px;flex-shrink:0;white-space:nowrap;}
+@keyframes tickmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* NO RETURN */
+.nr{margin:14px 18px 0;background:#fff9f5;border:1px solid #f5dfd0;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;}
+.nr-icon{font-size:15px;flex-shrink:0;margin-top:2px;}
+.nr-title{font-size:10px;font-weight:600;color:#8b3e1a;margin-bottom:3px;font-family:system-ui,sans-serif;}
+.nr-body{font-size:10px;color:#a05828;line-height:1.5;font-family:system-ui,sans-serif;}
+
+/* SECTION HEADER */
+.sec-hd{padding:18px 18px 10px;display:flex;align-items:center;justify-content:space-between;}
+.sec-hd h2{font-family:'Playfair Display',Georgia,serif;font-size:21px;font-weight:700;color:#111;}
+.sec-hd span{font-size:11px;color:#aaa;font-family:system-ui,sans-serif;}
+
+/* HORIZONTAL SCROLL */
+.hscroll{display:flex;gap:12px;padding:0 18px 16px;overflow-x:auto;scrollbar-width:none;}
+.hscroll::-webkit-scrollbar{display:none;}
+
+/* PRODUCT CARD */
+.pcard{
+  flex-shrink:0;width:188px;border-radius:20px;overflow:hidden;
+  background:#f8f6f4;cursor:pointer;position:relative;
+  border:1px solid #eeebe7;
+}
+.pcard:active{transform:scale(.97);transition:transform .15s;}
+
+.pcard-vis{
+  width:100%;height:200px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.pcard-vis.sneakers{background:linear-gradient(145deg,#e8e4f0,#d4d0e8);}
+.pcard-vis.clothes{background:linear-gradient(145deg,#e2ede2,#ccdccc);}
+.pcard-vis.bags{background:linear-gradient(145deg,#f5e8e8,#e8d0d0);}
+.pcard-vis.accessories{background:linear-gradient(145deg,#e0ecf4,#c8dce8);}
+
+.pcard-emoji{font-size:72px;line-height:1;user-select:none;}
+.pcard-brand-v{
+  position:absolute;right:9px;top:10px;
+  font-family:'Playfair Display',Georgia,serif;font-size:9px;font-weight:700;
+  letter-spacing:2.5px;color:rgba(17,17,17,.15);text-transform:uppercase;
+  writing-mode:vertical-rl;
+}
+.price-pill{
+  position:absolute;bottom:10px;left:10px;
+  background:#fff;border-radius:30px;padding:4px 11px;
+  font-family:'Playfair Display',Georgia,serif;font-size:16px;font-weight:700;color:#c8372d;
+  box-shadow:0 3px 12px rgba(0,0,0,.12);
+}
+.fav-btn{
+  position:absolute;top:10px;left:10px;width:29px;height:29px;
+  background:rgba(255,255,255,.85);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;cursor:pointer;border:none;
+}
+.fav-btn.liked{background:#c8372d;color:#fff;}
+
+.pbadge{
+  position:absolute;bottom:10px;right:10px;
+  padding:3px 8px;border-radius:6px;
+  font-size:8px;font-weight:600;letter-spacing:.5px;
+  font-family:system-ui,sans-serif;
+}
+.pbadge.hot{background:#f5e8e8;color:#c8372d;}
+.pbadge.new{background:#e2ede2;color:#2d6020;}
+.pbadge.rare{background:#e0ecf4;color:#1a4060;}
+
+.pcard-body{padding:11px 13px 13px;}
+.pcard-brand{font-size:9px;letter-spacing:2px;color:#aaa;text-transform:uppercase;margin-bottom:3px;font-family:system-ui,sans-serif;}
+.pcard-name{font-family:'Playfair Display',Georgia,serif;font-size:13px;font-weight:600;line-height:1.25;margin-bottom:10px;color:#111;}
+.arrow-btn{width:29px;height:29px;background:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;border:none;cursor:pointer;float:right;}
+
+/* FEATURED */
+.feat-wrap{margin:0 18px 16px;border-radius:22px;overflow:hidden;cursor:pointer;}
+.feat-wrap:active{transform:scale(.98);transition:transform .15s;}
+.feat-vis{width:100%;height:260px;display:flex;align-items:center;justify-content:center;position:relative;}
+.feat-vis.sneakers{background:linear-gradient(135deg,#d4d0e8,#b8b4d4);}
+.feat-vis.clothes{background:linear-gradient(135deg,#ccdccc,#b4c8b4);}
+.feat-vis.bags{background:linear-gradient(135deg,#e8d0d0,#d4b8b8);}
+.feat-vis.accessories{background:linear-gradient(135deg,#c8dce8,#b0c8d8);}
+.feat-emoji{font-size:110px;line-height:1;user-select:none;}
+.feat-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,.55) 0%,transparent 55%);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:18px;
+}
+.feat-tag{font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.6);text-transform:uppercase;margin-bottom:5px;font-family:system-ui,sans-serif;}
+.feat-name{font-family:'Playfair Display',Georgia,serif;font-size:23px;font-weight:700;color:#fff;line-height:1.1;margin-bottom:10px;}
+.feat-row{display:flex;align-items:center;justify-content:space-between;}
+.feat-price{font-family:'Playfair Display',Georgia,serif;font-size:25px;font-weight:700;color:#fff;}
+.feat-arrow{width:38px;height:38px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:none;cursor:pointer;}
+
+/* OVERLAY */
+.overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.45);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;
+  opacity:0;visibility:hidden;transition:all .3s;
+}
+.overlay.open{opacity:1;visibility:visible;}
+.sheet{
+  width:100%;background:#fff;border-radius:26px 26px 0 0;
+  transform:translateY(100%);
+  transition:transform .35s cubic-bezier(.32,.72,0,1);
+  max-height:93vh;overflow-y:auto;
+}
+.overlay.open .sheet{transform:translateY(0);}
+.sh-handle{width:34px;height:4px;background:#ddd;border-radius:2px;margin:13px auto 0;}
+
+/* PRODUCT SHEET */
+.sh-vis{width:100%;height:280px;display:flex;align-items:center;justify-content:center;position:relative;}
+.sh-vis.sneakers{background:linear-gradient(145deg,#e8e4f0,#d4d0e8);}
+.sh-vis.clothes{background:linear-gradient(145deg,#e2ede2,#ccdccc);}
+.sh-vis.bags{background:linear-gradient(145deg,#f5e8e8,#e8d0d0);}
+.sh-vis.accessories{background:linear-gradient(145deg,#e0ecf4,#c8dce8);}
+.sh-emoji{font-size:110px;user-select:none;}
+.sh-back{
+  position:absolute;top:13px;left:13px;width:34px;height:34px;
+  background:rgba(255,255,255,.9);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;cursor:pointer;border:none;
+}
+.sh-body{padding:18px 18px 36px;}
+.sh-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;}
+.sh-brand{font-size:9px;letter-spacing:3px;color:#aaa;text-transform:uppercase;font-family:system-ui,sans-serif;}
+.sh-art{font-size:9px;color:#aaa;font-family:system-ui,sans-serif;}
+.sh-name{font-family:'Playfair Display',Georgia,serif;font-size:25px;font-weight:700;line-height:1.1;margin-bottom:7px;color:#111;}
+.sh-desc{font-size:12px;color:#666;line-height:1.7;margin-bottom:14px;font-family:system-ui,sans-serif;}
+.sh-price-row{display:flex;align-items:baseline;gap:9px;margin-bottom:4px;}
+.sh-price{font-family:'Playfair Display',Georgia,serif;font-size:30px;font-weight:700;color:#c8372d;}
+.sh-orig{font-size:13px;color:#aaa;text-decoration:line-through;font-family:system-ui,sans-serif;}
+.sh-del{font-size:11px;color:#666;margin-bottom:18px;display:flex;align-items:center;gap:6px;background:#f8f6f4;padding:8px 12px;border-radius:10px;font-family:system-ui,sans-serif;}
+.lbl{font-size:9px;letter-spacing:2.5px;color:#aaa;text-transform:uppercase;margin-bottom:9px;font-family:system-ui,sans-serif;}
+.sizes-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px;}
+.sz{
+  padding:8px 14px;border-radius:10px;border:1.5px solid #eeebe7;
+  font-size:12px;cursor:pointer;color:#111;background:#fff;
+  font-family:system-ui,sans-serif;transition:all .15s;
+}
+.sz.sel{background:#111;border-color:#111;color:#fff;}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.dc{background:#f8f6f4;border-radius:12px;padding:11px;}
+.dc .dl{font-size:9px;color:#aaa;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;font-family:system-ui,sans-serif;}
+.dc .dv{font-size:12px;font-family:system-ui,sans-serif;}
+.sh-warn{background:#fff9f5;border:1px solid #f5dfd0;border-radius:12px;padding:12px 14px;margin-bottom:18px;display:flex;gap:9px;}
+.sh-warn p{font-size:11px;color:#7a4820;line-height:1.6;font-family:system-ui,sans-serif;}
+.sh-warn p b{color:#5a2e10;}
+.sh-actions{display:flex;gap:9px;}
+.sh-buy{
+  flex:1;padding:15px;border-radius:15px;background:#111;color:#fff;
+  font-family:system-ui,sans-serif;font-size:13px;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.sh-buy:active{background:#c8372d;}
+.sh-save{
+  width:50px;height:50px;border-radius:15px;background:#f8f6f4;
+  border:1.5px solid #eeebe7;display:flex;align-items:center;justify-content:center;
+  font-size:20px;cursor:pointer;flex-shrink:0;
+}
+.sh-save.liked{background:#fde8e7;border-color:#c8372d;}
+
+/* CART */
+.ci{display:flex;gap:11px;align-items:center;padding:13px 0;border-bottom:1px solid #eeebe7;}
+.ci-thumb{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.ci-thumb.sneakers{background:linear-gradient(145deg,#e8e4f0,#d4d0e8);}
+.ci-thumb.clothes{background:linear-gradient(145deg,#e2ede2,#ccdccc);}
+.ci-thumb.bags{background:linear-gradient(145deg,#f5e8e8,#e8d0d0);}
+.ci-thumb.accessories{background:linear-gradient(145deg,#e0ecf4,#c8dce8);}
+.ci-info{flex:1;}
+.ci-n{font-size:12px;font-weight:500;margin-bottom:3px;line-height:1.3;font-family:system-ui,sans-serif;}
+.ci-m{font-size:10px;color:#aaa;font-family:system-ui,sans-serif;}
+.ci-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.ci-p{font-family:'Playfair Display',Georgia,serif;font-size:16px;font-weight:700;color:#c8372d;}
+.ci-rm{background:none;border:none;color:#aaa;cursor:pointer;font-size:18px;}
+.cart-empty{text-align:center;padding:48px 20px;}
+.cart-empty .icon{font-size:44px;opacity:.2;margin-bottom:12px;}
+.cart-empty p{font-size:13px;color:#aaa;font-family:system-ui,sans-serif;}
+.cart-total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 3px;}
+.cart-total span{font-size:12px;color:#aaa;font-family:system-ui,sans-serif;}
+.cart-total strong{font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;}
+.cart-note{font-size:10px;color:#aaa;line-height:1.6;background:#f8f6f4;padding:9px 12px;border-radius:10px;margin-bottom:13px;font-family:system-ui,sans-serif;}
+.co-btn{width:100%;padding:15px;border-radius:15px;background:#111;color:#fff;font-family:system-ui,sans-serif;font-size:13px;border:none;cursor:pointer;}
+.co-btn:active{background:#c8372d;}
+
+/* INFO PAGE */
+.info-pg{padding:20px 18px 100px;}
+.ip-head{margin-bottom:20px;}
+.ip-head h2{font-family:'Playfair Display',Georgia,serif;font-size:28px;font-weight:700;line-height:1.1;margin-bottom:7px;}
+.ip-head h2 em{font-style:italic;color:#888;}
+.ip-head p{font-size:12px;color:#666;line-height:1.65;font-family:system-ui,sans-serif;}
+.steps-card{border:1px solid #eeebe7;border-radius:20px;overflow:hidden;margin-bottom:14px;}
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px;border-bottom:1px solid #eeebe7;}
+.step:last-child{border-bottom:none;}
+.step-n{width:26px;height:26px;border-radius:50%;background:#f8f6f4;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:'Playfair Display',Georgia,serif;font-size:13px;color:#666;}
+.step h4{font-size:13px;font-weight:500;margin-bottom:3px;font-family:system-ui,sans-serif;}
+.step p{font-size:11px;color:#666;line-height:1.6;font-family:system-ui,sans-serif;}
+.warn-card{background:#fff8f4;border:1px solid #f5ddd0;border-radius:20px;padding:18px;margin-bottom:14px;}
+.warn-card h3{font-family:'Playfair Display',Georgia,serif;font-size:19px;color:#7a3d1a;margin-bottom:10px;}
+.warn-card li{font-size:11px;color:#7a4820;line-height:1.65;padding:4px 0;border-bottom:1px solid #f0d8c8;display:flex;gap:8px;list-style:none;font-family:system-ui,sans-serif;}
+.warn-card li:last-child{border-bottom:none;}
+.warn-card li::before{content:'—';color:#c88040;flex-shrink:0;}
+.faq-card{border:1px solid #eeebe7;border-radius:20px;overflow:hidden;margin-bottom:14px;}
+.faq-item{border-bottom:1px solid #eeebe7;}
+.faq-item:last-child{border-bottom:none;}
+.faq-q{padding:13px 15px;font-size:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:system-ui,sans-serif;}
+.faq-arr{color:#aaa;transition:transform .2s;flex-shrink:0;}
+.faq-item.open .faq-arr{transform:rotate(180deg);}
+.faq-a{padding:0 15px 13px;font-size:11px;color:#666;line-height:1.65;display:none;font-family:system-ui,sans-serif;}
+.faq-item.open .faq-a{display:block;}
+.cta-card{background:#f8f6f4;border-radius:20px;padding:18px;display:flex;gap:14px;align-items:center;}
+.cta-icon{width:46px;height:46px;background:#fff;border:1px solid #eeebe7;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.cta-h{font-size:14px;font-weight:500;margin-bottom:3px;font-family:system-ui,sans-serif;}
+.cta-p{font-size:11px;color:#aaa;margin-bottom:10px;font-family:system-ui,sans-serif;}
+.cta-btn{display:inline-block;padding:8px 14px;background:#111;color:#fff;border-radius:9px;font-size:11px;cursor:pointer;font-family:system-ui,sans-serif;}
+
+/* BOTTOM NAV */
+.bnav{
+  position:fixed;bottom:0;left:0;right:0;z-index:90;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(16px);
+  border-top:1px solid #eeebe7;
+  display:flex;justify-content:space-around;
+  padding:10px 0 max(14px,env(safe-area-inset-bottom));
+}
+.nb{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:4px 28px;}
+.nb .ni{font-size:20px;}
+.nb .nl{font-size:9px;color:#aaa;letter-spacing:1px;text-transform:uppercase;font-family:system-ui,sans-serif;}
+.nb.active .nl{color:#c8372d;}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:84px;left:50%;
+  transform:translateX(-50%) translateY(8px);
+  background:#111;color:#fff;border-radius:30px;
+  padding:9px 18px;font-size:12px;opacity:0;
+  transition:all .25s;z-index:9998;white-space:nowrap;
+  pointer-events:none;font-family:system-ui,sans-serif;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.page{display:none;}
+.page.active{display:block;}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="sp-logo">Stell<em>ar</em></div>
+  <div class="sp-sub">China · Verified · Original</div>
+  <div class="sp-bar"><div class="sp-fill" id="spFill"></div></div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <button class="h-menu"><span></span><span></span></button>
+  <div class="h-logo">Stell<em>ar</em></div>
+  <button class="h-cart" onclick="openCart()">🛍<div class="h-badge" id="badge">0</div></button>
+</div>
+
+<div id="pages">
+
+  <!-- CATALOG PAGE -->
+  <div class="page active" id="page-catalog" style="padding-bottom:80px">
+
+    <div class="hero-text">
+      <h1><em>Beauty</em><br>is the key</h1>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="cats" id="catsEl">
+      <div class="cat active" onclick="filterCat('all',this)">
+        <div class="cat-circle c0">✦</div>
+        <div class="cat-label">Всё</div>
+      </div>
+      <div class="cat" onclick="filterCat('sneakers',this)">
+        <div class="cat-circle c1">👟</div>
+        <div class="cat-label">Кроссовки</div>
+      </div>
+      <div class="cat" onclick="filterCat('clothes',this)">
+        <div class="cat-circle c2">👕</div>
+        <div class="cat-label">Одежда</div>
+      </div>
+      <div class="cat" onclick="filterCat('bags',this)">
+        <div class="cat-circle c3">👜</div>
+        <div class="cat-label">Сумки</div>
+      </div>
+      <div class="cat" onclick="filterCat('accessories',this)">
+        <div class="cat-circle c4">⌚</div>
+        <div class="cat-label">Аксессуары</div>
+      </div>
+    </div>
+
+    <!-- TICKER -->
+    <div class="ticker-wrap">
+      <div class="ticker-inner">
+        <span class="ticker-item">GUCCI</span>
+        <span class="ticker-item">PRADA</span>
+        <span class="ticker-item">NIKE</span>
+        <span class="ticker-item">DIOR</span>
+        <span class="ticker-item">SUPREME</span>
+        <span class="ticker-item">STELLAR</span>
+        <span class="ticker-item">GUCCI</span>
+        <span class="ticker-item">PRADA</span>
+        <span class="ticker-item">NIKE</span>
+        <span class="ticker-item">DIOR</span>
+        <span class="ticker-item">SUPREME</span>
+        <span class="ticker-item">STELLAR</span>
+      </div>
+    </div>
+
+    <!-- NO RETURN -->
+    <div class="nr">
+      <div class="nr-icon">⚠️</div>
+      <div>
+        <div class="nr-title">Возврат и обмен невозможны</div>
+        <div class="nr-body">Из-за международной доставки товары не принимаются обратно. Внимательно выбирайте размер.</div>
+      </div>
+    </div>
+
+    <div class="sec-hd"><h2>Новинки</h2><span>Все →</span></div>
+    <div class="hscroll" id="row1"></div>
+
+    <div id="featuredWrap"></div>
+
+    <div class="sec-hd"><h2>Популярное</h2></div>
+    <div class="hscroll" id="row2"></div>
+
+  </div>
+
+  <!-- INFO PAGE -->
+  <div class="page" id="page-info">
+    <div class="info-pg">
+      <div class="ip-head">
+        <h2>Как это<br><em>работает?</em></h2>
+        <p>Честный посредник между вами и Poizon. Никаких скрытых платежей.</p>
+      </div>
+      <div class="steps-card">
+        <div class="step"><div class="step-n">1</div><div><h4>Выбираете товар и размер</h4><p>Смотрите каталог, выбираете модель. Нет нужного размера — напишите нам.</p></div></div>
+        <div class="step"><div class="step-n">2</div><div><h4>Оплачиваете предзаказ</h4><p>100% предоплата. СБП, карта РФ или USDT. После оплаты сразу закупаем.</p></div></div>
+        <div class="step"><div class="step-n">3</div><div><h4>Верификация на Poizon</h4><p>Многоступенчатая проверка подлинности. Фейки не проходят.</p></div></div>
+        <div class="step"><div class="step-n">4</div><div><h4>Доставка в Россию</h4><p>14–21 рабочий день. Трекинг и обновления — в Telegram.</p></div></div>
+        <div class="step"><div class="step-n">5</div><div><h4>Получаете товар</h4><p>Оригинальная коробка + сертификат верификации Poizon.</p></div></div>
+      </div>
+      <div class="warn-card">
+        <h3>Важно знать</h3>
+        <ul>
+          <li>Возвраты и обмен невозможны — товар закупается специально для вас</li>
+          <li>Внимательно выбирайте размер, таблица китайская</li>
+          <li>Срок 14–21 рабочих дней, задержки на таможне возможны</li>
+          <li>Если товар не прошёл верификацию — возвращаем 100% суммы</li>
+        </ul>
+      </div>
+      <div class="faq-card">
+        <div class="faq-item" onclick="this.classList.toggle('open')"><div class="faq-q">Почему цена выше Poizon? <span class="faq-arr">▾</span></div><div class="faq-a">Конвертация юаней, доставка из Китая и наша комиссия. Никаких скрытых платежей.</div></div>
+        <div class="faq-item" onclick="this.classList.toggle('open')"><div class="faq-q">Могу вернуть товар? <span class="faq-arr">▾</span></div><div class="faq-a">Нет. Исключение — товар не прошёл верификацию Poizon: тогда возвращаем 100%.</div></div>
+        <div class="faq-item" onclick="this.classList.toggle('open')"><div class="faq-q">Как выбрать размер? <span class="faq-arr">▾</span></div><div class="faq-a">Напишите нам в Telegram — поможем подобрать. Лучше уточнить заранее.</div></div>
+        <div class="faq-item" onclick="this.classList.toggle('open')"><div class="faq-q">Как оплатить? <span class="faq-arr">▾</span></div><div class="faq-a">СБП, карта РФ или USDT. Реквизиты придут в Telegram после оформления.</div></div>
+        <div class="faq-item" onclick="this.classList.toggle('open')"><div class="faq-q">Могу отменить заказ? <span class="faq-arr">▾</span></div><div class="faq-a">Только до закупки на Poizon. После — нет, товар уже выкуплен для вас.</div></div>
+      </div>
+      <div class="cta-card">
+        <div class="cta-icon">💬</div>
+        <div>
+          <div class="cta-h">Остались вопросы?</div>
+          <div class="cta-p">Помогаем с размером и деталями</div>
+          <div class="cta-btn" onclick="tgContact()">Написать в Telegram</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bnav">
+  <div class="nb active" id="nav-catalog" onclick="showPage('catalog')">
+    <div class="ni">✦</div>
+    <div class="nl">Каталог</div>
+  </div>
+  <div class="nb" id="nav-info" onclick="showPage('info')">
+    <div class="ni">◎</div>
+    <div class="nl">О нас</div>
+  </div>
+</div>
+
+<!-- PRODUCT SHEET -->
+<div class="overlay" id="pdOvl" onclick="maybeClose('pdOvl',event)">
+  <div class="sheet">
+    <div class="sh-handle"></div>
+    <div class="sh-vis" id="shVis">
+      <div id="shEmoji" class="sh-emoji"></div>
+      <button class="sh-back" onclick="closeSheet('pdOvl')">←</button>
+    </div>
+    <div class="sh-body">
+      <div class="sh-top">
+        <div class="sh-brand" id="shBrand"></div>
+        <div class="sh-art" id="shArt"></div>
+      </div>
+      <div class="sh-name" id="shName"></div>
+      <div class="sh-desc" id="shDesc"></div>
+      <div class="sh-price-row">
+        <div class="sh-price" id="shPrice"></div>
+        <div class="sh-orig" id="shOrig"></div>
+      </div>
+      <div class="sh-del">📦 <span><strong>14–21</strong> рабочих дней · Poizon verified ✓</span></div>
+      <div class="lbl">Размер</div>
+      <div class="sizes-row" id="shSizes"></div>
+      <div class="lbl">Характеристики</div>
+      <div class="dg" id="shDg"></div>
+      <div class="sh-warn">
+        <p>⚠️ <b>Возврат невозможен.</b> Товар закупается специально для вас. Точно выберите размер.</p>
+      </div>
+      <div class="sh-actions">
+        <button class="sh-buy" onclick="addFromSheet()">🛍 Добавить в корзину</button>
+        <div class="sh-save" id="shSave" onclick="toggleFavSheet()">♡</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CART SHEET -->
+<div class="overlay" id="ctOvl" onclick="maybeClose('ctOvl',event)">
+  <div class="sheet">
+    <div class="sh-handle"></div>
+    <div class="sh-body">
+      <div style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;margin-bottom:18px">Ваш предзаказ</div>
+      <div id="ctItems"></div>
+      <div class="cart-total"><span>Итого</span><strong id="ctTotal">0 ₽</strong></div>
+      <div class="cart-note" id="ctNote" style="display:none">⚠️ Оформляя предзаказ, вы подтверждаете: возврат и обмен невозможны.</div>
+      <button class="co-btn" id="coBtn" onclick="checkout()" style="display:none">Оформить предзаказ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Safe Telegram init
+var tg = null;
+try { tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null; } catch(e){}
+if(tg){ try{ tg.ready(); tg.expand(); }catch(e){} }
+
+function tgContact(){
+  var u = 'https://t.me/your_username'; // ← замените на свой
+  if(tg){ try{ tg.openTelegramLink(u); return; }catch(e){} }
+  window.open(u,'_blank');
+}
+
+var products = [
+  {id:1,cat:'sneakers',brand:'Nike',badge:'hot',name:'Air Jordan 1 Retro High OG Chicago',art:'SKU 555088-101',emoji:'👟',price:28500,orig:24000,sizes:['38','39','40','41','42','43','44','45'],gender:'Унисекс',material:'Натуральная кожа',desc:'Культовая модель в расцветке Chicago. Верх из натуральной кожи, высокий силуэт, фирменная фурнитура Nike.'},
+  {id:2,cat:'sneakers',brand:'New Balance',badge:'new',name:'New Balance 1906R Silver',art:'SKU M1906RH',emoji:'👟',price:16900,orig:14500,sizes:['38','39','40','41','42','43','44'],gender:'Унисекс',material:'Сетка / замша',desc:'Беговая модель 90-х в современной интерпретации. Подошва ABZORB, верх из сетки и замши.'},
+  {id:3,cat:'sneakers',brand:'Adidas',badge:null,name:'Adidas Samba OG White Gum',art:'SKU B75806',emoji:'👟',price:14900,orig:12000,sizes:['38','39','40','41','42','43'],gender:'Унисекс',material:'Натуральная кожа',desc:'Легенда уличного стиля. Плоская подошва, кожаный верх, тканые акценты.'},
+  {id:4,cat:'sneakers',brand:'Asics',badge:'new',name:'Asics Gel-Kayano 14 Cream',art:'SKU 1201A019',emoji:'👟',price:18900,orig:15500,sizes:['38','39','40','41','42','43','44','45'],gender:'Унисекс',material:'Сетка / замша',desc:'Y2K-эстетика с технологией GEL. Кремовый — самый желанный колорвей сезона.'},
+  {id:5,cat:'clothes',brand:'Stone Island',badge:'new',name:'Stone Island Compass Hoodie',art:'SKU 7915-64120',emoji:'🧥',price:32000,orig:27000,sizes:['S','M','L','XL','XXL'],gender:'Мужской',material:'Хлопок / полиамид',desc:'Культовое худи с нашивкой-компасом. Тяжёлый флис, скрытые карманы.'},
+  {id:6,cat:'clothes',brand:'Supreme',badge:'hot',name:'Supreme Box Logo Crewneck',art:'SKU SS24-BL-WHT',emoji:'👕',price:24500,orig:21000,sizes:['S','M','L','XL'],gender:'Унисекс',material:'100% хлопок',desc:'Самый узнаваемый свитшот уличной культуры. Вышитый Box Logo, плотная ткань.'},
+  {id:7,cat:'bags',brand:'Gucci',badge:null,name:'Gucci GG Monogram Mini Bag',art:'SKU 671623-K9GPN',emoji:'👜',price:68000,orig:58000,sizes:['One Size'],gender:'Женский',material:'GG Canvas',desc:'Миниатюрная сумочка с монограммным узором. Золотистая фурнитура.'},
+  {id:8,cat:'accessories',brand:'Rolex',badge:'rare',name:'Rolex Submariner Date 126610LN',art:'SKU 126610LN',emoji:'⌚',price:1250000,orig:null,sizes:['One Size'],gender:'Мужской',material:'Oyster Steel',desc:'Иконический дайвер 41 мм, водостойкость 300 м, калибр 3235. Верификация Poizon.'}
+];
+
+var cart = [], curP = null, favs = {}, curCat = 'all';
+
+function badgeEl(b){
+  if(!b) return '';
+  var labels = {hot:'Хит',new:'Новинка',rare:'Rare'};
+  var styles = {hot:'background:#f5e8e8;color:#c8372d',new:'background:#e2ede2;color:#2d6020',rare:'background:#e0ecf4;color:#1a4060'};
+  return '<div class="pbadge '+b+'" style="'+styles[b]+'">'+labels[b]+'</div>';
+}
+
+function cardHTML(p, i){
+  var delay = (i * 0.06).toFixed(2);
+  return '<div class="pcard" style="animation-delay:'+delay+'s" onclick="openProduct('+p.id+')">'
+    +'<div class="pcard-vis '+p.cat+'">'
+    +'<div class="pcard-emoji">'+p.emoji+'</div>'
+    +'<div class="pcard-brand-v">'+p.brand+'</div>'
+    +'<div class="price-pill">'+p.price.toLocaleString('ru-RU')+' ₽</div>'
+    +'<button class="fav-btn'+(favs[p.id]?' liked':'')+'" onclick="event.stopPropagation();toggleFavCard('+p.id+',this)">'+(favs[p.id]?'♥':'♡')+'</button>'
+    +badgeEl(p.badge)
+    +'</div>'
+    +'<div class="pcard-body">'
+    +'<div class="pcard-brand">'+p.brand+'</div>'
+    +'<div class="pcard-name">'+p.name+'</div>'
+    +'<button class="arrow-btn" onclick="event.stopPropagation();openProduct('+p.id+')">→</button>'
+    +'</div></div>';
+}
+
+function featuredHTML(p){
+  return '<div class="feat-wrap" onclick="openProduct('+p.id+')">'
+    +'<div class="feat-vis '+p.cat+'">'
+    +'<div class="feat-emoji">'+p.emoji+'</div>'
+    +'<div class="feat-overlay">'
+    +'<div class="feat-tag">'+p.brand+' · Featured</div>'
+    +'<div class="feat-name">'+p.name+'</div>'
+    +'<div class="feat-row">'
+    +'<div class="feat-price">'+p.price.toLocaleString('ru-RU')+' ₽</div>'
+    +'<button class="feat-arrow">→</button>'
+    +'</div></div></div></div>';
+}
+
+function renderAll(){
+  var list = curCat === 'all' ? products : products.filter(function(p){ return p.cat === curCat; });
+  var h = Math.ceil(list.length / 2);
+  var r1 = document.getElementById('row1');
+  var r2 = document.getElementById('row2');
+  var fw = document.getElementById('featuredWrap');
+  r1.innerHTML = list.slice(0, h).map(function(p,i){ return cardHTML(p,i); }).join('');
+  fw.innerHTML = list.length > 1 ? featuredHTML(list[Math.floor(list.length/2)]) : '';
+  r2.innerHTML = list.slice(h).map(function(p,i){ return cardHTML(p,i); }).join('');
+}
+
+function filterCat(cat, el){
+  curCat = cat;
+  var cats = document.querySelectorAll('.cat');
+  for(var i=0;i<cats.length;i++) cats[i].classList.remove('active');
+  el.classList.add('active');
+  renderAll();
+}
+
+function toggleFavCard(id, btn){
+  favs[id] = !favs[id];
+  btn.className = 'fav-btn' + (favs[id] ? ' liked' : '');
+  btn.textContent = favs[id] ? '♥' : '♡';
+}
+
+function openProduct(id){
+  var p = null;
+  for(var i=0;i<products.length;i++){ if(products[i].id===id){ p=products[i]; break; } }
+  if(!p) return;
+  curP = p;
+  document.getElementById('shVis').className = 'sh-vis ' + p.cat;
+  document.getElementById('shEmoji').textContent = p.emoji;
+  document.getElementById('shBrand').textContent = p.brand;
+  document.getElementById('shArt').textContent = p.art;
+  document.getElementById('shName').textContent = p.name;
+  document.getElementById('shDesc').textContent = p.desc;
+  document.getElementById('shPrice').textContent = p.price.toLocaleString('ru-RU') + ' ₽';
+  document.getElementById('shOrig').textContent = p.orig ? p.orig.toLocaleString('ru-RU') + ' ₽' : '';
+  document.getElementById('shSizes').innerHTML = p.sizes.map(function(s){
+    return '<div class="sz" onclick="selSz(this)">'+s+'</div>';
+  }).join('');
+  document.getElementById('shDg').innerHTML =
+    '<div class="dc"><div class="dl">Пол</div><div class="dv">'+p.gender+'</div></div>'
+    +'<div class="dc"><div class="dl">Материал</div><div class="dv">'+p.material+'</div></div>'
+    +'<div class="dc"><div class="dl">Доставка</div><div class="dv">14–21 дн</div></div>'
+    +'<div class="dc"><div class="dl">Статус</div><div class="dv">✓ Poizon</div></div>';
+  var sv = document.getElementById('shSave');
+  sv.textContent = favs[p.id] ? '♥' : '♡';
+  sv.className = 'sh-save' + (favs[p.id] ? ' liked' : '');
+  document.getElementById('pdOvl').classList.add('open');
+  if(tg){ try{ tg.BackButton.show(); }catch(e){} }
+}
+
+function selSz(el){
+  var szs = document.querySelectorAll('.sz');
+  for(var i=0;i<szs.length;i++) szs[i].classList.remove('sel');
+  el.classList.add('sel');
+}
+
+function toggleFavSheet(){
+  if(!curP) return;
+  favs[curP.id] = !favs[curP.id];
+  var sv = document.getElementById('shSave');
+  sv.textContent = favs[curP.id] ? '♥' : '♡';
+  sv.className = 'sh-save' + (favs[curP.id] ? ' liked' : '');
+}
+
+function addFromSheet(){
+  var sel = document.querySelector('.sz.sel');
+  if(!sel){ showToast('Выберите размер'); return; }
+  var item = {};
+  for(var k in curP) item[k] = curP[k];
+  item.selectedSize = sel.textContent;
+  item.cid = Date.now();
+  cart.push(item);
+  updateBadge();
+  closeSheet('pdOvl');
+  showToast('Добавлено в корзину');
+  if(tg){ try{ tg.HapticFeedback.notificationOccurred('success'); }catch(e){} }
+}
+
+function updateBadge(){
+  var n = cart.length;
+  var b = document.getElementById('badge');
+  b.textContent = n;
+  b.className = 'h-badge' + (n > 0 ? ' on' : '');
+}
+
+function openCart(){
+  renderCart();
+  document.getElementById('ctOvl').classList.add('open');
+}
+
+function renderCart(){
+  var el = document.getElementById('ctItems');
+  if(!cart.length){
+    el.innerHTML = '<div class="cart-empty"><div class="icon">✦</div><p>Корзина пуста</p></div>';
+    document.getElementById('ctTotal').textContent = '0 ₽';
+    document.getElementById('coBtn').style.display = 'none';
+    document.getElementById('ctNote').style.display = 'none';
+    return;
+  }
+  document.getElementById('coBtn').style.display = 'block';
+  document.getElementById('ctNote').style.display = 'block';
+  var html = '';
+  for(var i=0;i<cart.length;i++){
+    var item = cart[i];
+    var name = item.name.length > 24 ? item.name.substring(0,24)+'…' : item.name;
+    html += '<div class="ci">'
+      +'<div class="ci-thumb '+item.cat+'">'+item.emoji+'</div>'
+      +'<div class="ci-info"><div class="ci-n">'+item.brand+' — '+name+'</div>'
+      +'<div class="ci-m">Размер: '+item.selectedSize+' · 14–21 дн</div></div>'
+      +'<div class="ci-r"><div class="ci-p">'+item.price.toLocaleString('ru-RU')+' ₽</div>'
+      +'<button class="ci-rm" onclick="removeItem('+item.cid+')">×</button></div></div>';
+  }
+  el.innerHTML = html;
+  var total = 0;
+  for(var j=0;j<cart.length;j++) total += cart[j].price;
+  document.getElementById('ctTotal').textContent = total.toLocaleString('ru-RU') + ' ₽';
+}
+
+function removeItem(cid){
+  cart = cart.filter(function(i){ return i.cid !== cid; });
+  updateBadge();
+  renderCart();
+}
+
+function checkout(){
+  if(!cart.length) return;
+  var total = 0;
+  for(var i=0;i<cart.length;i++) total += cart[i].price;
+  var items = cart.map(function(i){ return {brand:i.brand,name:i.name,size:i.selectedSize,price:i.price}; });
+  var data = JSON.stringify({type:'stellar_order',items:items,total:total});
+  if(tg){ try{ tg.sendData(data); }catch(e){ alert('Заказ оформлен! Ждите сообщения в Telegram.'); } }
+  else { alert('Заказ оформлен! Ждите сообщения в Telegram.'); }
+  cart = []; updateBadge();
+  closeSheet('ctOvl');
+  showToast('Заказ отправлен — ждите сообщения');
+}
+
+function closeSheet(id){ document.getElementById(id).classList.remove('open'); if(tg){ try{ tg.BackButton.hide(); }catch(e){} } }
+function maybeClose(id,e){ if(e.target.classList.contains('overlay')) closeSheet(id); }
+function showPage(name){
+  var pages = document.querySelectorAll('.page');
+  for(var i=0;i<pages.length;i++) pages[i].classList.remove('active');
+  var navs = document.querySelectorAll('.nb');
+  for(var i=0;i<navs.length;i++) navs[i].classList.remove('active');
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+}
+function showToast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+}
+
+if(tg){ try{ tg.BackButton.onClick(function(){ closeSheet('pdOvl'); }); }catch(e){} }
+
+// INIT — runs immediately, no waiting for load event
+(function init(){
+  renderAll();
+  // Start splash bar animation
+  setTimeout(function(){
+    var fill = document.getElementById('spFill');
+    if(fill) fill.style.width = '100%';
+  }, 50);
+  // Hide splash after 2s
+  setTimeout(function(){
+    var splash = document.getElementById('splash');
+    if(splash) splash.classList.add('hide');
+  }, 2000);
+})();
+</script>
+</body>
+</html>
